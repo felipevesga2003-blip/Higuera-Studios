@@ -155,13 +155,16 @@ export const ui = {
   },
 } satisfies Record<Lang, unknown>;
 
+// TEMPORAL: datos de contacto provisionales del estudio, hasta tener los definitivos
 export const contact = {
-  phone: '+57 312 4990413',
-  phoneHref: 'tel:+573124990413',
-  whatsapp: 'https://wa.me/573124990413',
-  email: 'felipevesga2003@gmail.com',
-  behance: 'behance.net/felipevesga',
-  behanceHref: 'https://www.behance.net/felipevesga',
+  phone: '+57 300 000 0000',
+  phoneHref: 'tel:+573000000000',
+  whatsapp: 'https://wa.me/573000000000',
+  email: 'hola@higuerastudios.com',
+  instagram: '@higuera.studios',
+  instagramHref: 'https://www.instagram.com/higuera.studios',
+  behance: 'behance.net/higuerastudios',
+  behanceHref: 'https://www.behance.net/higuerastudios',
 };
 
 export const software = [

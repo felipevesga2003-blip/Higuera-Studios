@@ -12,6 +12,7 @@ import { chapterTheme } from '../../manual/chapters';
 import { cieloCopy, creditsHref } from '../../cielo/copy';
 import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
 import wordmark from '../../assets/higuera/wordmark.svg?raw';
+import isotipo from '../../assets/higuera/isotipo.svg?raw';
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang } }));
@@ -111,14 +112,27 @@ const k = cieloCopy[lang];
     </section>
 
     <section class="contact" id="contacto" aria-labelledby="contacto-h">
-      <h2 id="contacto-h">{k.contactTitle}</h2>
-      <p class="contact__mail"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
-      <ul class="contact__list">
-        <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
-        <li><a href={contact.behanceHref} target="_blank" rel="noopener">Behance · {contact.behance}</a></li>
-      </ul>
+      <div class="contact__grid">
+        <div>
+          <h2 id="contacto-h">{k.contactTitle}</h2>
+          <p class="contact__mail"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
+          <ul class="contact__list">
+            <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
+            <li><a href={contact.instagramHref} target="_blank" rel="noopener">Instagram · {contact.instagram}</a></li>
+            <li><a href={contact.behanceHref} target="_blank" rel="noopener">Behance · {contact.behance}</a></li>
+          </ul>
+        </div>
+        <!-- isotipo de higuera: sus cinco piezas se ensamblan al llegar al contacto -->
+        <svg class="iso" data-iso viewBox="0 0 1348 674" aria-hidden="true" fill="currentColor">
+          <path style="--i:0;--dx:-150;--dy:75" d="M0 433.852L411.018 228.343L639.361 342.515L228.343 548.024L0 433.852Z" />
+          <path style="--i:1;--dx:-110;--dy:150" d="M251.178 559.441L662.196 353.932L890.539 468.104L479.521 673.613L251.178 559.441Z" />
+          <path style="--i:2;--dx:150;--dy:-75" d="M548.024 159.84L867.705 0L1096.05 114.172L776.367 274.012L548.024 159.84Z" />
+          <path style="--i:3;--dx:170;--dy:-40" d="M799.202 285.429L1118.88 125.589L1347.23 239.761L956.63 435.051V364.151L799.202 285.429Z" />
+          <path style="--i:4;--dx:0;--dy:-130" d="M411.018 114.172L936.208 376.767V468.104L411.018 205.509V114.172Z" />
+        </svg>
+      </div>
       <footer class="foot">
-        <span>© 2026 {t.name}</span>
+        <span class="foot__brand"><span class="foot__iso" aria-hidden="true" set:html={isotipo} />© 2026 {t.name}</span>
         <span>{k.credits} <a href={creditsHref} target="_blank" rel="noopener">{k.creditsLink}</a></span>
       </footer>
     </section>
@@ -712,6 +726,50 @@ const k = cieloCopy[lang];
     line-height: 0.98;
     letter-spacing: -0.035em;
   }
+  .contact__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+  /* isotipo grande: cada pieza llega desde su eje isométrico, en cascada */
+  .iso {
+    display: block;
+    width: 100%;
+    max-width: 620px;
+    justify-self: end;
+    overflow: visible;
+    color: var(--paper);
+  }
+  .iso path {
+    transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
+    opacity: 0;
+    transition:
+      transform 1100ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 90ms),
+      opacity 700ms ease-out calc(var(--i) * 90ms);
+  }
+  .iso:global(.is-in) path {
+    transform: none;
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .iso path {
+      transform: none;
+      opacity: 1;
+      transition: none;
+    }
+  }
+  .foot__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .foot__iso :global(svg) {
+    display: block;
+    width: 28px;
+    height: auto;
+    color: var(--paper);
+  }
   .contact__mail {
     margin: 2rem 0 0;
     font-size: clamp(1.3rem, 1rem + 1.4vw, 2.2rem);
@@ -738,6 +796,14 @@ const k = cieloCopy[lang];
   }
 
   @media (max-width: 900px) {
+    .contact__grid {
+      grid-template-columns: 1fr;
+    }
+    .iso {
+      grid-row: 1;
+      justify-self: start;
+      width: 62%;
+    }
     .bar__nav a:not(:last-child) {
       display: none;
     }

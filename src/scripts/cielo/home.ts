@@ -156,6 +156,20 @@ document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) =>
   }),
 );
 
+// isotipo del contacto: se ensambla al entrar en pantalla
+const iso = document.querySelector<SVGElement>('[data-iso]');
+if (iso) {
+  const ioIso = new IntersectionObserver(
+    ([en]) => {
+      if (!en.isIntersecting) return;
+      iso.classList.add('is-in');
+      ioIso.disconnect();
+    },
+    { threshold: 0.35 },
+  );
+  ioIso.observe(iso);
+}
+
 // el cielo arranca cuando las fotos y la fuente están listas
 createSky(canvas, {
   mobile,
