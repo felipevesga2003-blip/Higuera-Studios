@@ -169,6 +169,8 @@ const ENC = { value: 0 };
 const FLOW = 230;
 const FLOW_NEAR = 22;
 const FLOW_FAR = 780;
+// viento del primer plano: unidades de escena hacia la derecha por toda la portada
+const WIND = 170;
 const FRAG = /* glsl */ `
   uniform sampler2D map;
   uniform float uEnc;
@@ -245,6 +247,10 @@ interface Cloud {
   bz: number;
   gain: number;
   flows: boolean;
+  /** desplazamiento acumulado del ciclo infinito (saltos de un lado al otro, sólo fuera de cuadro) */
+  ox: number;
+  /** las de primer plano: viento con el scroll, siguen su camino hacia la derecha */
+  wind: number;
 }
 
 export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
@@ -335,7 +341,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
 
   const geo = new PlaneGeometry(1, 1);
   const clouds: Cloud[] = [];
-  const add = (name: string, x: number, base: number, z: number, w: number, flip: boolean, opens: boolean, gain = 1, flows = false) => {
+  const add = (name: string, x: number, base: number, z: number, w: number, flip: boolean, opens: boolean, gain = 1, flows = false, wind = 0) => {
     const t = tex[name];
     const img = t.image as HTMLImageElement;
     const h = (w * img.height) / img.width;
@@ -361,7 +367,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     const by = base + h / 2; // las bases quedan alineadas (nivel de condensación)
     mesh.position.set(x, by, z);
     scene.add(mesh);
-    clouds.push({ mesh, bx: x, by, push: 18 + 34 * (1 - Math.min(Math.abs(x) / 90, 1)), phase: r() * 6.28, opens, par, bz: z, gain, flows });
+    clouds.push({ mesh, bx: x, by, push: 18 + 34 * (1 - Math.min(Math.abs(x) / 90, 1)), phase: r() * 6.28, opens, par, bz: z, gain, flows, ox: 0, wind });
   };
 
   // un campo de cúmulos de buen tiempo: cada nube aparece UNA vez; bases a la misma altura;
@@ -416,7 +422,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       const n = pools[tier][i];
       if (!n) return;
       const base = tier === 'high' ? 70 + r() * 30 : -16 + r() * 3;
-      add(n, x, base, z, w, r() > 0.5, false, tier === 'high' ? 0.5 : 0.7, tier === 'high');
+      add(n, x, base, z, w, r() > 0.5, false, tier === 'high' ? 0.5 : 0.7, tier === 'high', tier === 'low' ? WIND : 0);
     });
   }
   for (const tier of ['far', 'mid', 'near']) {
@@ -425,7 +431,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       const n = names[i % names.length];
       const base = -30 + (r() - 0.5) * 3 + (tier === 'far' ? -2 : 0);
       const gain = tier === 'near' ? 0.97 : tier === 'mid' ? 0.92 : 0.85;
-      add(n, x, base, z, w, r() > 0.5, z > -290, gain, tier !== 'near');
+      add(n, x, base, z, w, r() > 0.5, z > -290, gain, tier !== 'near', tier === 'near' ? WIND * 0.25 : 0);
     });
   }
 
@@ -554,12 +560,23 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       }
       const s = c.bx === 0 ? 1 : Math.sign(c.bx);
       const drift = Math.sin(time * 0.05 + c.phase) * 2.2 + time * 0.5;
-      let x = c.bx + (c.opens ? s * c.push * open : 0) + drift;
+      let x = c.bx + (c.opens ? s * c.push * open : 0) + drift + c.wind * (p + q) + c.ox;
       const dz = Math.max(30, camera.position.z - c.mesh.position.z);
       // ciclo infinito: la nube sale del todo por un lado y entra al instante por el otro (el
       // tramo oculto es sólo su propio ancho, así el cielo nunca se vacía)
       const half = dz * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect + c.mesh.scale.x * 0.5 + 6;
-      x = ((((x - camera.position.x + half) % (2 * half)) + 2 * half) % (2 * half)) - half + camera.position.x;
+      // el salto se decide aquí y se guarda: así el ancho del ciclo (que cambia con la distancia)
+      // nunca arrastra a la nube mientras se ve; antes la frenaba hasta dejarla pegada
+      const rel = x - camera.position.x;
+      if (rel > half) {
+        const k = Math.ceil((rel - half) / (2 * half));
+        c.ox -= k * 2 * half;
+        x -= k * 2 * half;
+      } else if (rel < -half) {
+        const k = Math.ceil((-half - rel) / (2 * half));
+        c.ox += k * 2 * half;
+        x += k * 2 * half;
+      }
       c.mesh.position.x = x;
       c.mesh.position.y = c.by + Math.sin(time * 0.04 + c.phase * 2) * 0.5;
       const d = Math.max(20, c.mesh.position.z < camera.position.z ? camera.position.z - c.mesh.position.z : 20);

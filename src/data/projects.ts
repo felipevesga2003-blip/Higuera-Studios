@@ -197,7 +197,7 @@ const list: ProjectData[] = [
     title: 'NoWaste Kitchen',
     listName: 'No Waste Kitchen',
     heading: 'NoWaste\nKitchen',
-    color: '#FFE138',
+    color: '#F3B44A',
     category: 'branding',
     status: 'academic',
     services: [
