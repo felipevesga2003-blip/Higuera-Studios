@@ -1,0 +1,232 @@
+---
+/** Lámina de capítulo: el color de la marca, su logo real con las medidas trazadas
+ *  encima, la guía que sigue al cursor y la paleta oficial. */
+import Picture from '../Picture.astro';
+import LogoMeasure from './LogoMeasure.astro';
+import { img, altText, statusLabel, type Project } from '../../data/projects';
+import { chapterTheme, manualCopy } from '../../manual/chapters';
+import { projectHref, type Lang } from '../../lib/paths';
+
+interface Props {
+  project: Project;
+  lang: Lang;
+  active?: boolean;
+}
+const { project: p, lang, active = false } = Astro.props;
+const th = chapterTheme[p.slug];
+const c = manualCopy[lang];
+const hasLogo = !!(p.brand && th.logo);
+---
+
+<article
+  class:list={['plate', { 'is-active': active }]}
+  data-slug={p.slug}
+  style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac};--vt:plate-${p.slug};--vtt:title-${p.slug}`}
+  aria-hidden={active ? undefined : 'true'}
+  aria-labelledby={`plate-h-${p.slug}`}
+>
+  <div class="plate__head mono">
+    <span>{th.kind[lang]}</span>
+    <span>{statusLabel[p.status][lang]}</span>
+  </div>
+
+  <div class="plate__stage" data-stage>
+    {hasLogo ? (
+      <LogoMeasure class="plate__logo" dir={p.brand!.dir} file={th.logo!.file} recolor={th.logo!.recolor} title={p.title} lang={lang} />
+    ) : (
+      <figure class="shot">
+        <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 70vw, 34vw" eager={active} />
+      </figure>
+    )}
+    <div class="guide" aria-hidden="true"><i class="guide__x"></i><i class="guide__y"></i><span class="guide__read mono"></span></div>
+  </div>
+
+  <div class="plate__foot">
+    <div class="plate__title">
+      <h2 id={`plate-h-${p.slug}`}>{p.title}</h2>
+      <p>{p.sub ? p.sub[lang] : p.blurb[lang]}</p>
+    </div>
+    {p.palette.length > 0 && (
+      <ul class="swatches" aria-label={lang === 'es' ? `Paleta de ${p.title}` : `${p.title} palette`}>
+        {p.palette.slice(0, 5).map((s) => (
+          <li>
+            <button type="button" class="swatch" data-hex={s.hex} style={`--c:${s.hex}`} aria-label={`${c.copyHex} ${s.hex}${s.name ? ` (${s.name[lang]})` : ''}`} tabindex={active ? undefined : -1}>
+              <span class="swatch__chip"></span>
+              <span class="swatch__hex mono">{s.hex}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+    <a class="plate__open" href={projectHref(lang, p.slug)} tabindex={active ? undefined : -1}>{c.open}</a>
+  </div>
+</article>
+
+<style>
+  /* Solo la lámina visible se transforma en la portada del capítulo al abrirlo */
+  .plate.is-active {
+    view-transition-name: var(--vt);
+    view-transition-class: plate;
+  }
+  .plate.is-active h2 {
+    view-transition-name: var(--vtt);
+    view-transition-class: title;
+  }
+  .plate {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(18px, 2.2vw, 32px) clamp(20px, 3vw, 44px) clamp(20px, 2.6vw, 36px);
+    background: var(--bg);
+    color: var(--fg);
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition: clip-path 280ms var(--ease-out), visibility 0s linear 280ms;
+    z-index: 1;
+  }
+  .plate.is-active {
+    clip-path: inset(0 0 0 0);
+    visibility: visible;
+    transition: clip-path 280ms var(--ease-out), visibility 0s;
+    z-index: 2;
+  }
+  :global(.plate.was-active) {
+    clip-path: inset(0 0 0 0);
+    visibility: visible;
+    transition: none;
+    z-index: 1;
+  }
+
+  .plate__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .plate__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    container-type: size;
+    min-height: 0;
+    cursor: crosshair;
+  }
+
+  /* Logo + medidas: el tamaño cabe en el escenario según la proporción del logo */
+  .plate__stage :global(.plate__logo) {
+    --logo-w: min(62cqw, calc(52cqh / var(--r)));
+  }
+
+  .shot {
+    margin: 0;
+    height: 74cqh;
+    max-width: 86cqw;
+  }
+  .shot :global(img) {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.55);
+  }
+
+  /* Pie: título, paleta, enlace */
+  .plate__foot {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 1rem 2rem;
+  }
+  .plate__title h2 {
+    margin: 0;
+    font-size: clamp(2rem, 3.3vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .plate__title p {
+    margin: 0.4rem 0 0;
+    max-width: 38ch;
+    font-size: 1rem;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .swatches {
+    grid-column: 1;
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .swatch {
+    all: unset;
+    cursor: copy;
+    display: grid;
+    gap: 6px;
+    width: clamp(64px, 6.2vw, 92px);
+  }
+  .swatch__chip {
+    height: clamp(34px, 3.4vw, 48px);
+    border-radius: 3px;
+    background: var(--c);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 28%, transparent);
+    transition: translate 160ms var(--ease-out);
+  }
+  .swatch__hex {
+    font-size: 0.6875rem;
+  }
+  .swatch:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .swatch:hover .swatch__chip {
+      translate: 0 -3px;
+    }
+  }
+  .plate__open {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+    padding: 0.7em 1.1em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .plate__open:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+  }
+
+  @media (max-width: 1280px) {
+    .plate__foot {
+      grid-template-columns: 1fr;
+    }
+    .plate__open {
+      grid-column: 1;
+      grid-row: auto;
+      justify-self: start;
+    }
+  }
+  @media (max-width: 900px) {
+    .plate__foot {
+      grid-template-columns: 1fr;
+    }
+    .plate__open {
+      grid-column: 1;
+      grid-row: auto;
+      justify-self: start;
+    }
+    .swatch {
+      width: 56px;
+    }
+  }
+</style>

@@ -1,0 +1,49 @@
+---
+/** Layout común a las tres direcciones: metadatos, idiomas, accesibilidad.
+ *  Cada dirección añade sus fuentes y estilos en el slot «head». */
+import { ui } from '../data/i18n';
+import { href, otherLang, type Lang } from '../lib/paths';
+
+interface Props {
+  lang: Lang;
+  /** Ruta sin idioma, p. ej. `/` o `/mamacuchi/`. */
+  path: string;
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  bodyClass?: string;
+}
+
+const { lang, path, title, description, ogImage, bodyClass } = Astro.props;
+const t = ui[lang];
+const fullTitle = title ? `${title} — ${t.name}` : t.metaTitle;
+const desc = description ?? t.metaDesc;
+const url = (l: Lang) => new URL(href(`/${l}${path}`), Astro.site);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={url(lang)} />
+    <link rel="alternate" hreflang={lang} href={url(lang)} />
+    <link rel="alternate" hreflang={otherLang(lang)} href={url(otherLang(lang))} />
+    <link rel="alternate" hreflang="x-default" href={new URL(href('/'), Astro.site)} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:image" content={new URL(ogImage ?? href('/og.jpg'), Astro.site)} />
+    <meta property="og:url" content={url(lang)} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_CO' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <slot name="head" />
+  </head>
+  <body class={bodyClass} data-lang={lang}>
+    <a class="skip" href="#main">{t.skip}</a>
+    <slot />
+  </body>
+</html>

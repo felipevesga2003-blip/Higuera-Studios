@@ -1,0 +1,766 @@
+---
+/* Dirección «El cielo que se abre» · portada
+ * El scroll es un descenso: crucero sobre el mar de nubes → la capa se abre → bajo las nubes
+ * vuelan los proyectos → aterrizaje en tierra (sobre mí y contacto). */
+import '@fontsource-variable/funnel-display/wght.css';
+import '@fontsource-variable/host-grotesk/wght.css';
+import '../../styles/cielo.css';
+import Base from '../../layouts/Base.astro';
+import { ui, contact } from '../../data/i18n';
+import { projects, statusLabel, brandSvg } from '../../data/projects';
+import { chapterTheme } from '../../manual/chapters';
+import { cieloCopy, creditsHref } from '../../cielo/copy';
+import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
+import wordmark from '../../assets/higuera/wordmark.svg?raw';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = ui[lang];
+const k = cieloCopy[lang];
+---
+
+<Base lang={lang} path="/" bodyClass="cielo">
+  <!-- Pantalla de carga «Ascenso»: mientras carga, subimos a 10 000 m (la web es el descenso) -->
+  <div class="loader" data-loader role="status" aria-label={k.loading}>
+    <span class="loader__horizon" aria-hidden="true"></span>
+    <div class="loader__readout">
+      <p class="loader__alt num"><span data-loader-alt>0</span><small> m</small></p>
+      <p class="loader__label">{k.loading}</p>
+    </div>
+    <span class="loader__name" aria-hidden="true" set:html={wordmark} />
+  </div>
+  <noscript><style is:inline>.loader{display:none}</style></noscript>
+  <canvas class="sky" data-sky aria-hidden="true"></canvas>
+
+  <header class="bar">
+    <span class="bar__glass" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <a class="bar__name" href={href(`/${lang}/`)} aria-label={t.name} set:html={wordmark} />
+    <nav class="bar__nav" aria-label={lang === 'es' ? 'Principal' : 'Main'}>
+      <a href="#proyectos">{t.nav.work}</a>
+      <a href="#tierra">{t.nav.about}</a>
+      <a href="#contacto">{t.nav.contact}</a>
+      <a href={href(`/${otherLang(lang)}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
+    </nav>
+  </header>
+
+  <div class="alti" aria-hidden="true">
+    <span class="alti__label">{k.altitude}</span>
+    <span class="alti__val num" data-alti>10 000 m</span>
+    <span class="alti__scale" data-alti-scale></span>
+  </div>
+
+  <main id="main">
+    <section class="hero" data-hero aria-labelledby="hero-h">
+      <div class="hero__stick">
+        <h1 class="hero__h1" id="hero-h"><span>{k.line1}</span> <span>{k.line2}</span></h1>
+        <p class="hero__lede">{k.lede}</p>
+        <span class="hero__cue" aria-hidden="true">{k.cue}<i></i></span>
+      </div>
+    </section>
+
+    <section class="say" aria-label={t.approachTitle}>
+      <p class="say__lead">{t.statement}</p>
+      <p class="say__bio">{t.bio}</p>
+    </section>
+
+    <section class="work" id="proyectos" data-work aria-labelledby="work-h">
+      <div class="work__stick">
+        <div class="work__head">
+          <h2 id="work-h">{k.workTitle}</h2>
+          <p>{k.workLede}</p>
+        </div>
+        <ol class="work__track" data-track>
+          {projects.map((p) => {
+            const th = chapterTheme[p.slug];
+            // mismo tratamiento para todas: color de la marca, grano y el logotipo completo
+            const logo = p.brand ? (th.logo ? { dir: p.brand.dir, file: th.logo.file, recolor: th.logo.recolor } : { dir: p.brand.dir, file: p.brand.logo, recolor: false }) : null;
+            return (
+              <li class="card" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
+                <a href={projectHref(lang, p.slug)} style={`view-transition-name:card-${p.slug}`}>
+                  <span class:list={['card__art', { 'is-recolor': logo?.recolor }]} aria-hidden="true">
+                    {logo ? <span class="card__logo" set:html={brandSvg(logo.dir, logo.file)} /> : <span class="card__word">{p.title}</span>}
+                  </span>
+                  <span class="card__body">
+                    <span class="card__title">{p.title}</span>
+                    <span class="card__meta">{th.kind[lang]} · {statusLabel[p.status][lang]}</span>
+                    <span class="card__blurb">{p.blurb[lang]}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+
+    <section class="ground" id="tierra" data-ground aria-labelledby="tierra-h">
+      <div class="ground__grid">
+        <h2 id="tierra-h">{k.aboutTitle}</h2>
+        <div>
+          {t.approach.map((para) => <p class="ground__p">{para}</p>)}
+          <div class="svc">
+            <h3>{t.hardTitle}</h3>
+            <ul>
+              {t.hard.map((h) => <li>{h}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact" id="contacto" aria-labelledby="contacto-h">
+      <h2 id="contacto-h">{k.contactTitle}</h2>
+      <p class="contact__mail"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
+      <ul class="contact__list">
+        <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
+        <li><a href={contact.behanceHref} target="_blank" rel="noopener">Behance · {contact.behance}</a></li>
+      </ul>
+      <footer class="foot">
+        <span>© 2026 {t.name}</span>
+        <span>{k.credits} <a href={creditsHref} target="_blank" rel="noopener">{k.creditsLink}</a></span>
+      </footer>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/cielo/home.ts';
+  import { initScrollbar } from '../../scripts/cielo/scrollbar';
+  initScrollbar(document.querySelector<HTMLElement>('.bar'));
+</script>
+
+<style>
+  /* ── Pantalla de carga «Ascenso» ── */
+  .loader {
+    --climb: 0;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: #2e86d8; /* el mismo azul del primer cuadro del cielo: la salida no tiene corte */
+    color: #f7f6f2;
+    overflow: hidden;
+    transition: opacity 900ms cubic-bezier(0.23, 1, 0.32, 1) 260ms, visibility 0s linear 1200ms;
+  }
+  /* horizonte: con la subida baja hacia el borde y se nivela, como en un despegue */
+  .loader__horizon {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(247 246 242 / 0.55) 20%, rgb(247 246 242 / 0.55) 80%, transparent);
+    transform: translate3d(0, calc(var(--climb) * 46svh), 0) rotate(calc((1 - var(--climb)) * -3.5deg));
+    opacity: calc(1 - var(--climb) * 0.7);
+  }
+  /* bajo el horizonte, la tierra que se aleja: un velo apenas más oscuro */
+  .loader__horizon::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 1px;
+    height: 100svh;
+    background: linear-gradient(rgb(16 32 74 / 0.12), transparent 60%);
+  }
+  .loader__readout {
+    position: relative;
+    text-align: center;
+    transition:
+      transform 700ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      filter 700ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .loader__alt {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 760;
+    font-size: clamp(64px, 11vw, 184px);
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+  }
+  .loader__alt small {
+    font-size: 0.42em;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .loader__label {
+    margin: 1.1rem 0 0;
+    font-size: 0.9375rem;
+    letter-spacing: 0.02em;
+    opacity: 0.78;
+  }
+  .loader__name {
+    position: absolute;
+    left: var(--gutter);
+    top: clamp(16px, 2vw, 28px);
+    line-height: 0;
+  }
+  .loader:global(.is-done) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .loader:global(.is-done) .loader__readout {
+    transform: translate3d(0, -28px, 0);
+    opacity: 0;
+    filter: blur(10px);
+  }
+  .loader:global(.is-done) .loader__horizon {
+    transition: opacity 400ms ease-out;
+    opacity: 0;
+  }
+  :global(html.is-loading) {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loader__horizon {
+      display: none;
+    }
+    .loader,
+    .loader__readout {
+      transition-duration: 200ms;
+      transition-delay: 0s;
+    }
+  }
+
+  /* servicios del estudio: lista limpia a dos columnas */
+  .svc {
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+  .svc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 2;
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .svc li {
+    break-inside: avoid;
+    padding: 0.75rem 0;
+    border-top: 1px solid rgb(16 24 43 / 0.12);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  @media (max-width: 700px) {
+    .svc ul {
+      columns: 1;
+    }
+  }
+
+  /* ── Lienzo del cielo ── */
+  .sky {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+  :global(.gl) .sky {
+    opacity: 1;
+  }
+
+  /* ── Barra y altímetro: su color sigue al cielo (--fg) ── */
+  .bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(16px, 2vw, 28px) var(--gutter);
+    color: var(--fg);
+    font-size: 0.9375rem;
+    transition: color 300ms var(--ease-out);
+  }
+  /* Cristal con desenfoque progresivo: seis capas de blur creciente hacia arriba, cada una
+     enmascarada en degradé, más un velo del color del momento. Se extiende por debajo de la
+     barra para que lo que se acerca se vaya difuminando sin borde. */
+  @property --tint {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+  }
+  .bar {
+    --tint: color-mix(in srgb, var(--sky-now, #56a2e6) 46%, transparent);
+    transition:
+      color 600ms var(--ease-out),
+      translate 320ms var(--ease-out);
+  }
+  /* sólo al entrar en tierra o en contacto el velo cambia con transición; sobre el cielo sigue
+     su color cuadro a cuadro (una transición ahí se reiniciaría en cada cuadro) */
+  .bar[data-mode='paper'],
+  .bar[data-mode='night'] {
+    transition:
+      color 600ms var(--ease-out),
+      --tint 600ms var(--ease-out),
+      translate 320ms var(--ease-out);
+  }
+  .bar[data-mode='float'] {
+    --tint: color-mix(in srgb, var(--sky-now, #56a2e6) 46%, transparent);
+  }
+  .bar[data-mode='paper'] {
+    --tint: color-mix(in srgb, var(--paper) 72%, transparent);
+    color: var(--ink);
+  }
+  .bar[data-mode='night'] {
+    --tint: color-mix(in srgb, var(--navy) 70%, transparent);
+    color: var(--paper);
+  }
+  .bar__glass {
+    position: absolute;
+    inset: 0 0 -64px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--tint) 0%, var(--tint) 45%, transparent 100%);
+    opacity: var(--glass, 0);
+    transform: translateZ(0);
+  }
+  .bar__glass i {
+    position: absolute;
+    inset: 0;
+    --m: linear-gradient(to bottom, #000 var(--a), transparent var(--b));
+    -webkit-mask-image: var(--m);
+    mask-image: var(--m);
+    -webkit-backdrop-filter: blur(var(--r));
+    backdrop-filter: blur(var(--r));
+  }
+  .bar__glass i:nth-child(1) { --r: 1px;  --a: 60%; --b: 100%; }
+  .bar__glass i:nth-child(2) { --r: 2px;  --a: 50%; --b: 88%; }
+  .bar__glass i:nth-child(3) { --r: 4px;  --a: 40%; --b: 76%; }
+  .bar__glass i:nth-child(4) { --r: 8px;  --a: 30%; --b: 64%; }
+  .bar__glass i:nth-child(5) { --r: 14px; --a: 20%; --b: 52%; }
+  .bar__glass i:nth-child(6) { --r: 22px; --a: 10%; --b: 40%; }
+  .bar:global(.is-away) {
+    translate: 0 calc(-100% - 72px);
+  }
+  .bar:focus-within {
+    translate: 0 0;
+  }
+  .bar a {
+    text-decoration: none;
+  }
+  .bar a:hover {
+    text-decoration: underline;
+  }
+  /* logotipo «higuera.»: hereda el color de la barra (blanco sobre el cielo, tinta en tierra) */
+  .bar__name {
+    display: block;
+    line-height: 0;
+  }
+  .bar__name :global(svg),
+  .loader__name :global(svg) {
+    display: block;
+    height: clamp(20px, 1.7vw, 25px);
+    width: auto;
+  }
+  .bar__nav {
+    display: flex;
+    gap: clamp(0.9rem, 1.8vw, 1.8rem);
+  }
+  .alti {
+    position: fixed;
+    right: var(--gutter);
+    top: 50%;
+    z-index: 20;
+    translate: 0 -50%;
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+    color: var(--fg);
+    transition: color 300ms var(--ease-out), opacity 200ms linear;
+    pointer-events: none;
+  }
+  .alti__label {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .alti__val {
+    font-family: var(--f-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    padding: 0.15em 0.45em;
+    background: var(--sky-now, transparent);
+  }
+  .alti__label {
+    padding: 0.2em 0.5em;
+    background: var(--sky-now, transparent);
+  }
+  .alti__scale {
+    width: 28px;
+    height: 38vh;
+    background: repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 12px) right / 10px 100% no-repeat,
+      repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 60px) right / 28px 100% no-repeat;
+    background-position-y: var(--alti-y, 0px);
+    opacity: 0.7;
+    mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+  }
+
+  /* ── Portada: se fija mientras dura el descenso ── */
+  .hero {
+    position: relative;
+    height: 360vh;
+  }
+  .hero__stick {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: grid;
+    align-content: end;
+    padding: 0 var(--gutter) clamp(24px, 4vh, 48px);
+    color: var(--paper);
+  }
+  /* sin WebGL el titular se lee en el DOM; con WebGL vive dentro de la escena */
+  .hero__h1 {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    top: 22vh;
+    margin: 0;
+    font-family: var(--f-display);
+    font-size: clamp(2.8rem, 7vw, 6rem);
+    font-weight: 760;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    text-align: center;
+  }
+  .hero__h1 span {
+    display: block;
+  }
+  :global(.gl) .hero__h1 {
+    opacity: 0;
+  }
+  /* etiqueta plana del color del cielo: se lee aunque pase una nube detrás */
+  .hero__lede {
+    justify-self: start;
+    margin: 0;
+    padding: 0.55em 0.8em;
+    background: #1d6abd;
+    max-width: 30ch;
+    font-size: clamp(1rem, 0.9rem + 0.3vw, 1.2rem);
+    opacity: calc(1 - var(--p, 0) * 6);
+  }
+  .hero__cue {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.4em 0.8em;
+    background: #1d6abd;
+    font-size: 0.875rem;
+    opacity: calc(1 - var(--p, 0) * 8);
+  }
+  .hero__cue i {
+    width: 1px;
+    height: 22px;
+    background: currentColor;
+    transform-origin: top;
+    animation: cue 1.8s var(--ease-out) infinite;
+  }
+  @keyframes cue {
+    0% {
+      scale: 1 0;
+    }
+    60% {
+      scale: 1 1;
+      opacity: 1;
+    }
+    100% {
+      scale: 1 1;
+      opacity: 0;
+    }
+  }
+
+  /* ── Bajo las nubes: la declaración ── */
+  .say {
+    position: relative;
+    padding: 34vh var(--gutter) 30vh;
+    color: var(--navy);
+  }
+  .say__lead {
+    margin: 0 auto;
+    max-width: 22ch;
+    font-family: var(--f-display);
+    font-size: clamp(2rem, 1.2rem + 3.2vw, 4.4rem);
+    font-weight: 650;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    text-align: center;
+  }
+  .say__bio {
+    margin: 2rem auto 0;
+    max-width: 46ch;
+    text-align: center;
+    font-size: 1.125rem;
+  }
+
+  /* ── Proyectos: pista horizontal fijada ── */
+  .work {
+    position: relative;
+    height: 520vh;
+  }
+  .work__stick {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: clamp(80px, 11vh, 120px);
+  }
+  .work__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6rem 2.4rem;
+    padding: 0 var(--gutter);
+    color: var(--navy);
+  }
+  .work__head h2 {
+    margin: 0;
+    font-family: var(--f-display);
+    font-size: clamp(2.2rem, 4vw, 3.6rem);
+    font-weight: 760;
+    letter-spacing: -0.035em;
+  }
+  .work__head p {
+    margin: 0;
+    max-width: min(52ch, 100%);
+  }
+  .work__track {
+    display: flex;
+    align-items: center;
+    gap: clamp(20px, 3vw, 48px);
+    margin: 0;
+    padding: 0 var(--gutter);
+    list-style: none;
+    will-change: transform;
+  }
+  .card {
+    flex: none;
+    width: clamp(280px, 31vw, 470px);
+  }
+  .card a {
+    display: grid;
+    background: var(--bg);
+    color: var(--fg);
+    text-decoration: none;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .card__art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--bg) 88%, white), var(--bg) 60%);
+    color: var(--fg);
+  }
+  /* grano: textura sutil de papel impreso */
+  .card__art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .card__logo {
+    display: grid;
+    place-items: center;
+    width: 64%;
+    height: 46%;
+    transition: scale 600ms var(--ease-out);
+  }
+  .card__logo :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .card__art.is-recolor .card__logo :global(svg *) {
+    fill: currentColor !important;
+  }
+  .card__word {
+    font-family: var(--f-display);
+    font-size: clamp(2rem, 3.4vw, 3.4rem);
+    font-weight: 760;
+    letter-spacing: -0.04em;
+    transition: scale 600ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .card a:hover .card__logo,
+    .card a:hover .card__word {
+      scale: 1.05;
+    }
+  }
+  .card__body {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1.1rem 1.2rem 1.3rem;
+  }
+  .card__title {
+    font-family: var(--f-display);
+    font-size: clamp(1.5rem, 1.2rem + 0.8vw, 2.1rem);
+    font-weight: 720;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+  .card__meta {
+    font-size: 0.875rem;
+  }
+  .card__blurb {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* ── En tierra ── */
+  .ground,
+  .contact {
+    position: relative;
+    z-index: 2;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .ground {
+    padding: clamp(5rem, 12vw, 10rem) var(--gutter) clamp(3rem, 7vw, 6rem);
+  }
+  /* aterrizaje: se llega a tierra a través de una bruma (del cielo al papel) que va por
+     encima del contenido; el texto nunca se corta */
+  .ground::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 55vh;
+    background: linear-gradient(to bottom, rgb(247 246 242 / 0), rgb(247 246 242 / 0.35) 45%, var(--paper));
+    pointer-events: none;
+  }
+  .ground__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 2rem clamp(2rem, 6vw, 6rem);
+  }
+  .ground h2 {
+    margin: 0;
+    font-family: var(--f-display);
+    font-size: clamp(2rem, 3.4vw, 3.2rem);
+    font-weight: 760;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .ground__p {
+    margin: 0 0 1em;
+    max-width: 58ch;
+    font-size: 1.1875rem;
+  }
+  .ground__cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+  .ground h3 {
+    margin: 0 0 0.8rem;
+    font-size: 1rem;
+  }
+  .cv {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cv li {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    column-gap: 1rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid rgb(16 24 43 / 0.14);
+  }
+  .cv li span:first-child {
+    grid-row: span 2;
+    color: var(--ink-2);
+  }
+  .cv li span:last-child {
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+  }
+  .contact {
+    padding: clamp(4rem, 10vw, 8rem) var(--gutter) 0;
+    background: var(--navy);
+    color: var(--paper);
+  }
+  .contact h2 {
+    margin: 0;
+    max-width: 16ch;
+    font-family: var(--f-display);
+    font-size: clamp(2.4rem, 1.4rem + 4vw, 5.6rem);
+    font-weight: 760;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .contact__mail {
+    margin: 2rem 0 0;
+    font-size: clamp(1.3rem, 1rem + 1.4vw, 2.2rem);
+    font-weight: 600;
+  }
+  .contact__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 2rem;
+    margin: 1.2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem 2rem;
+    margin-top: clamp(4rem, 9vw, 7rem);
+    padding: 1.2rem 0 1.6rem;
+    border-top: 1px solid rgb(247 246 242 / 0.2);
+    color: #c4c9d6;
+    font-size: 0.8125rem;
+  }
+
+  @media (max-width: 900px) {
+    .bar__nav a:not(:last-child) {
+      display: none;
+    }
+    .alti {
+      top: 64px;
+      translate: none;
+    }
+    .alti__val {
+      font-size: 0.9375rem;
+    }
+    .alti__scale,
+    .alti__label {
+      display: none;
+    }
+    .ground__grid,
+    .ground__cols {
+      grid-template-columns: 1fr;
+    }
+    .card {
+      width: 78vw;
+    }
+    .work__head {
+      display: grid;
+    }
+  }
+</style>

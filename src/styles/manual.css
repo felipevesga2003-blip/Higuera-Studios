@@ -1,0 +1,346 @@
+/* ═══════════ Dirección «El manual de marca» · tokens y base ═══════════ */
+
+:root {
+  /* papel neutro (bond sin tono cálido): el color lo ponen los capítulos */
+  --paper: #f3f3f2;
+  --paper-2: #e7e7e5;
+  --ink: #141414;
+  --ink-2: #434343;
+  --ink-3: #626262; /* ≥ 4.5:1 sobre --paper */
+  --rule: #d4d4d2;
+  --grid: rgb(21 21 21 / 0.055);
+
+  --f-text: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
+  --f-mono: 'Fragment Mono', ui-monospace, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --gutter: clamp(16px, 3.4vw, 48px);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-text);
+  font-size: clamp(1rem, 0.94rem + 0.2vw, 1.125rem);
+  line-height: 1.5;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.mono {
+  font-family: var(--f-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Un solo gesto de aparición: las imágenes se revelan de abajo arriba, como al
+   pasar una lámina por la imprenta. El texto nunca espera. */
+/* (una capa del color del papel se retira; la imagen nunca se recorta, así el
+   navegador la sigue viendo y su carga diferida funciona) */
+[data-reveal='img'] {
+  position: relative;
+}
+.js [data-reveal='img']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper);
+  transform-origin: 50% 0;
+  transition: scale 720ms var(--ease-out) var(--d, 0ms);
+  pointer-events: none;
+}
+.js [data-reveal='img'].is-in::after {
+  scale: 1 0;
+}
+
+/* Las medidas de una construcción esperan a que la sección entre en pantalla */
+.js [data-draw]:not(.is-drawing) .m {
+  stroke-dashoffset: 1;
+}
+@keyframes m-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Entrada de la portada: una sola vez, corta, de abajo arriba; el texto queda legible
+   desde el primer fotograma (solo 10 px y opacidad desde 0,001) */
+@keyframes rise {
+  from {
+    opacity: 0.001;
+    translate: 0 10px;
+  }
+}
+
+/* Transición entre páginas: la lámina de la portada se convierte en la portada del capítulo */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 440ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+/* La lámina: fundido complementario (suma siempre 100 %, el color nunca se aclara);
+   el contenido viejo se sostiene un instante y cede al nuevo */
+::view-transition-old(*.plate) {
+  animation: vt-out 320ms linear both;
+}
+::view-transition-new(*.plate) {
+  animation: vt-in 320ms linear both;
+}
+::view-transition-old(*.plate),
+::view-transition-new(*.plate) {
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+/* El título nuevo está desde el primer fotograma y crece desde el sitio del viejo */
+::view-transition-old(*.title) {
+  animation: vt-gone 90ms linear both;
+}
+::view-transition-new(*.title) {
+  animation: none;
+}
+@keyframes vt-out {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes vt-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Guía del cursor (portada y capítulos) */
+.guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+.is-guiding > .guide {
+  opacity: 1;
+}
+.guide__x,
+.guide__y {
+  position: absolute;
+  background: var(--ac);
+}
+.guide__x {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  translate: 0 var(--gy, 0px);
+}
+.guide__y {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  translate: var(--gx, 0px) 0;
+}
+.guide__read {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: calc(var(--gx, 0px) + 10px) calc(var(--gy, 0px) + 10px);
+  padding: 3px 6px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* Secciones de libro (portada y capítulos): etiqueta en 4 columnas, contenido en 8 */
+.sec {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding: clamp(3.5rem, 8vw, 7rem) 0;
+  border-top: 1px solid var(--rule);
+}
+.sec:first-child {
+  border-top: 0;
+}
+.sec--wide {
+  grid-template-columns: 1fr;
+}
+.sec__h {
+  margin: 0;
+  font-size: clamp(1.4rem, 1.8vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.sec__lede {
+  margin: 0.9rem 0 0;
+  max-width: 40ch;
+  color: var(--ink-2);
+}
+.sec__link {
+  display: inline-block;
+  margin-top: 1rem;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 900px) {
+  .sec {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Aviso al copiar un código */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  translate: -50% 16px;
+  opacity: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  pointer-events: none;
+  transition: translate 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+.toast.is-on {
+  translate: -50% 0;
+  opacity: 1;
+}
+
+/* Pantallas táctiles: los enlaces de texto conservan su tamaño visual pero su área de
+   toque llega a 44 px */
+@media (pointer: coarse) {
+  .masthead a,
+  .cv__nav a,
+  .next__foot a,
+  .foot a,
+  .contact__list a,
+  .contact__mail a,
+  .sec__link,
+  .three__link {
+    display: inline-block;
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+  .masthead__lang,
+  .cv__nav .mono {
+    padding-inline: 14px;
+    margin-inline: -14px;
+  }
+  .write {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

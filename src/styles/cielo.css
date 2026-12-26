@@ -1,0 +1,150 @@
+/* El cielo que se abre · base
+ * Lo plano (color, sol, tipografía, tarjetas) contra lo fotográfico (las nubes). */
+:root {
+  --sky: #2e86d8;
+  --paper: #f7f6f2;
+  --ink: #10182b;
+  --ink-2: #3a4458;
+  --navy: #10204a;
+  --fg: var(--paper);
+  --f-display: 'Funnel Display Variable', system-ui, sans-serif;
+  --f-text: 'Host Grotesk Variable', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --gutter: clamp(18px, 3.6vw, 56px);
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--f-text);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+a {
+  color: inherit;
+}
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+a,
+button {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.skip {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  translate: 0 -160%;
+}
+.skip:focus {
+  translate: 0 0;
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/* transición entre páginas: la tarjeta de un proyecto se convierte en su portada */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Esquinas de pantalla: cuatro cuartos de círculo negros fijos dan la sensación de que la
+   pantalla tiene esquinas redondeadas. No reciben clics y quedan sobre todo. */
+html::after {
+  --r: 20px;
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) top left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) top right / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) bottom left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 0, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) bottom right / var(--r) var(--r) no-repeat;
+}
+@media (max-width: 900px) {
+  html::after {
+    --r: 0px;
+    display: none;
+  }
+}
+
+/* Scroll: sin la barra del navegador; en su lugar, una línea delgada y recta pegada al borde */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+.scrollthumb {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 2147483646;
+  width: 3px;
+  color: var(--ink, #10182b);
+  background: currentColor;
+  pointer-events: none;
+  opacity: 0.32;
+  transition: opacity 400ms cubic-bezier(0.23, 1, 0.32, 1), color 400ms cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
+}
+.scrollthumb.is-active {
+  opacity: 0.6;
+}
+.scrollthumb.is-hidden {
+  display: none;
+}
