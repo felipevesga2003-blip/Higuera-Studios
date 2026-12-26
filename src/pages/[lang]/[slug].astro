@@ -83,7 +83,8 @@ const onSwatch = (hex: string) => {
           <h1>{p.heading.split('\n').map((l) => <span>{l}</span>)}</h1>
           {p.sub && <p class="cover__sub">{p.sub[lang]}</p>}
           <dl class="cover__facts">
-            <div><dt>{k.type}</dt><dd>{th.kind[lang]} · {statusLabel[p.status][lang]}</dd></div>
+            <div><dt>{k.type}</dt><dd>{th.kind[lang]}</dd></div>
+            <div><dt>{k.status}</dt><dd>{statusLabel[p.status][lang]}</dd></div>
             <div><dt>{k.services}</dt><dd>{p.services.map((s) => s[lang]).join(', ')}</dd></div>
           </dl>
           {p.behance && <a class="cover__be" href={p.behance} target="_blank" rel="noopener">{k.behance}</a>}

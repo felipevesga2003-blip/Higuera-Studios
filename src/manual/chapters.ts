@@ -19,16 +19,17 @@ const KIND = {
   ui: { es: 'Interfaz', en: 'Interface' },
   app: { es: 'App', en: 'App' },
   three: { es: '3D', en: '3D' },
+  brandApp: { es: 'Marca y app', en: 'Brand & app' },
 };
 
 export const chapterTheme: Record<string, ChapterTheme> = {
   mamacuchi: { bg: '#E8C97A', fg: '#3B2A1A', ac: '#C8813A', logo: { file: 'logo.svg', recolor: true }, kind: KIND.brand },
   'serava-studio': { bg: '#1D1713', fg: '#DCD6CA', ac: '#876B4E', logo: { file: 'logo-light.svg', recolor: false }, kind: KIND.brand },
   'tr3s-studio': { bg: '#3544D5', fg: '#F4F3EE', ac: '#93D2BC', logo: { file: 'logo.svg', recolor: true }, kind: KIND.brand },
-  'nowaste-kitchen': { bg: '#4B4C40', fg: '#F4F3EE', ac: '#FFE138', logo: { file: 'logo.svg', recolor: false }, kind: KIND.brand },
+  // amarillo de la marca con el logo en su gris oliva (el fondo oliva apagaba la tarjeta)
+  'nowaste-kitchen': { bg: '#FFE138', fg: '#3A3B31', ac: '#BA7F11', logo: { file: 'logo.svg', recolor: true }, kind: KIND.brandApp },
   'the-hub-dev': { bg: '#2E104D', fg: '#F2F0EF', ac: '#FF5C00', logo: { file: 'logo-light.svg', recolor: false }, kind: KIND.brand },
   'phi-project': { bg: '#3834B8', fg: '#FFFFFF', ac: '#9C98FF', logo: { file: 'logo-light.svg', recolor: false }, kind: KIND.ui },
-  'nowaste-ux-ui': { bg: '#F3B44A', fg: '#101010', ac: '#101010', kind: KIND.app },
   'galeria-3d': { bg: '#161616', fg: '#F4F3EE', ac: '#C9B79C', kind: KIND.three },
 };
 

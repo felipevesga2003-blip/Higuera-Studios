@@ -12,7 +12,6 @@ import { chapterTheme } from '../../manual/chapters';
 import { cieloCopy, creditsHref } from '../../cielo/copy';
 import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
 import wordmark from '../../assets/higuera/wordmark.svg?raw';
-import isotipo from '../../assets/higuera/isotipo.svg?raw';
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang } }));
@@ -85,8 +84,11 @@ const k = cieloCopy[lang];
                   </span>
                   <span class="card__body">
                     <span class="card__title">{p.title}</span>
-                    <span class="card__meta">{th.kind[lang]} · {statusLabel[p.status][lang]}</span>
                     <span class="card__blurb">{p.blurb[lang]}</span>
+                    <span class="card__meta">
+                      <span>{th.kind[lang]}</span>
+                      <span>{statusLabel[p.status][lang]}</span>
+                    </span>
                   </span>
                 </a>
               </li>
@@ -112,28 +114,29 @@ const k = cieloCopy[lang];
     </section>
 
     <section class="contact" id="contacto" aria-labelledby="contacto-h">
-      <div class="contact__grid">
-        <div>
-          <h2 id="contacto-h">{k.contactTitle}</h2>
-          <p class="contact__mail"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
-          <ul class="contact__list">
-            <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
-            <li><a href={contact.instagramHref} target="_blank" rel="noopener">Instagram · {contact.instagram}</a></li>
-            <li><a href={contact.behanceHref} target="_blank" rel="noopener">Behance · {contact.behance}</a></li>
-          </ul>
-        </div>
-        <!-- isotipo de higuera: sus cinco piezas se ensamblan al llegar al contacto -->
-        <svg class="iso" data-iso viewBox="0 0 1348 674" aria-hidden="true" fill="currentColor">
-          <path style="--i:0;--dx:-150;--dy:75" d="M0 433.852L411.018 228.343L639.361 342.515L228.343 548.024L0 433.852Z" />
-          <path style="--i:1;--dx:-110;--dy:150" d="M251.178 559.441L662.196 353.932L890.539 468.104L479.521 673.613L251.178 559.441Z" />
-          <path style="--i:2;--dx:150;--dy:-75" d="M548.024 159.84L867.705 0L1096.05 114.172L776.367 274.012L548.024 159.84Z" />
-          <path style="--i:3;--dx:170;--dy:-40" d="M799.202 285.429L1118.88 125.589L1347.23 239.761L956.63 435.051V364.151L799.202 285.429Z" />
-          <path style="--i:4;--dx:0;--dy:-130" d="M411.018 114.172L936.208 376.767V468.104L411.018 205.509V114.172Z" />
-        </svg>
-      </div>
+      <h2 id="contacto-h">{k.contactTitle}</h2>
+      <p class="contact__mail"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
+      <dl class="contact__list">
+        <div><dt>WhatsApp</dt><dd><a href={contact.whatsapp} rel="noopener">{contact.phone}</a></dd></div>
+        <div><dt>Instagram</dt><dd><a href={contact.instagramHref} target="_blank" rel="noopener">{contact.instagram}</a></dd></div>
+        <div><dt>Behance</dt><dd><a href={contact.behanceHref} target="_blank" rel="noopener">{contact.behance}</a></dd></div>
+      </dl>
       <footer class="foot">
-        <span class="foot__brand"><span class="foot__iso" aria-hidden="true" set:html={isotipo} />© 2026 {t.name}</span>
-        <span>{k.credits} <a href={creditsHref} target="_blank" rel="noopener">{k.creditsLink}</a></span>
+        <!-- firma: isotipo (sus piezas se ensamblan al llegar) + logotipo, a tamaño de firma -->
+        <span class="foot__brand" aria-label={t.name}>
+          <svg class="iso" data-iso viewBox="0 0 1348 674" aria-hidden="true" fill="currentColor">
+            <path style="--i:0;--dx:-150;--dy:75" d="M0 433.852L411.018 228.343L639.361 342.515L228.343 548.024L0 433.852Z" />
+            <path style="--i:1;--dx:-110;--dy:150" d="M251.178 559.441L662.196 353.932L890.539 468.104L479.521 673.613L251.178 559.441Z" />
+            <path style="--i:2;--dx:150;--dy:-75" d="M548.024 159.84L867.705 0L1096.05 114.172L776.367 274.012L548.024 159.84Z" />
+            <path style="--i:3;--dx:170;--dy:-40" d="M799.202 285.429L1118.88 125.589L1347.23 239.761L956.63 435.051V364.151L799.202 285.429Z" />
+            <path style="--i:4;--dx:0;--dy:-130" d="M411.018 114.172L936.208 376.767V468.104L411.018 205.509V114.172Z" />
+          </svg>
+          <span class="foot__word" aria-hidden="true" set:html={wordmark} />
+        </span>
+        <span class="foot__legal">
+          <span>© 2026 {t.name}</span>
+          <span>{k.credits} <a href={creditsHref} target="_blank" rel="noopener">{k.creditsLink}</a></span>
+        </span>
       </footer>
     </section>
   </main>
@@ -630,8 +633,20 @@ const k = cieloCopy[lang];
     letter-spacing: -0.025em;
     line-height: 1.05;
   }
+  /* pie de ficha, como la casilla de un plano: tipo a la izquierda, origen a la derecha */
   .card__meta {
-    font-size: 0.875rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .card__meta span:last-child {
+    opacity: 0.72;
+    text-align: right;
   }
   .card__blurb {
     font-size: 0.9375rem;
@@ -726,20 +741,12 @@ const k = cieloCopy[lang];
     line-height: 0.98;
     letter-spacing: -0.035em;
   }
-  .contact__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(2rem, 6vw, 6rem);
-  }
-  /* isotipo grande: cada pieza llega desde su eje isométrico, en cascada */
+  /* isotipo de la firma: cada pieza llega desde su eje isométrico, en cascada */
   .iso {
     display: block;
-    width: 100%;
-    max-width: 620px;
-    justify-self: end;
+    width: 52px;
+    height: auto;
     overflow: visible;
-    color: var(--paper);
   }
   .iso path {
     transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
@@ -762,47 +769,60 @@ const k = cieloCopy[lang];
   .foot__brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-  }
-  .foot__iso :global(svg) {
-    display: block;
-    width: 28px;
-    height: auto;
+    gap: 0.75rem;
     color: var(--paper);
+  }
+  .foot__word :global(svg) {
+    display: block;
+    width: auto;
+    height: 22px;
+  }
+  .foot__legal {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: end;
+    text-align: right;
   }
   .contact__mail {
     margin: 2rem 0 0;
     font-size: clamp(1.3rem, 1rem + 1.4vw, 2.2rem);
     font-weight: 600;
   }
+  /* redes como ficha: rótulo pequeño arriba, dato debajo */
   .contact__list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem 2rem;
-    margin: 1.2rem 0 0;
-    padding: 0;
-    list-style: none;
+    gap: 1.2rem clamp(2rem, 5vw, 4.5rem);
+    margin: 2.4rem 0 0;
+  }
+  .contact__list dt {
+    color: #9aa3b8;
+    font-size: 0.8125rem;
+  }
+  .contact__list dd {
+    margin: 0.3rem 0 0;
+    font-size: 1rem;
+  }
+  .contact__list a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
   .foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.6rem 2rem;
+    align-items: center;
+    gap: 1.2rem 2rem;
     margin-top: clamp(4rem, 9vw, 7rem);
-    padding: 1.2rem 0 1.6rem;
+    padding: 1.6rem 0 1.8rem;
     border-top: 1px solid rgb(247 246 242 / 0.2);
     color: #c4c9d6;
     font-size: 0.8125rem;
   }
-
   @media (max-width: 900px) {
-    .contact__grid {
-      grid-template-columns: 1fr;
-    }
-    .iso {
-      grid-row: 1;
-      justify-self: start;
-      width: 62%;
+    .foot__legal {
+      justify-items: start;
+      text-align: left;
     }
     .bar__nav a:not(:last-child) {
       display: none;

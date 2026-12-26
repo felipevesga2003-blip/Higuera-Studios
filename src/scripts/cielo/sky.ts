@@ -17,6 +17,7 @@ import {
   Scene,
   ShaderMaterial,
   SRGBColorSpace,
+  LinearSRGBColorSpace,
   TextureLoader,
   Vector2,
   Vector3,
@@ -127,7 +128,14 @@ function textPlane(text: string, color: string, font: string, nLines: number, an
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   tex.anisotropy = aniso;
-  const mesh = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uEnc = ENC;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', 'uniform float uEnc;\nvoid main() {')
+      .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n  if (uEnc > 0.5) gl_FragColor = sRGBTransferOETF(gl_FragColor);');
+  };
+  const mesh = new Mesh(new PlaneGeometry(1, 1), mat);
   mesh.userData.ratio = c.height / c.width;
   return mesh;
 }
@@ -152,8 +160,18 @@ const VERT = /* glsl */ `
  * y opacidad propia; se compone en modo normal, como una capa con máscara. Encima, la luz:
  * normales desde la densidad (mapa de altura = opacidad suavizada), bases más oscuras y cimas
  * más claras, y contraluz en los bordes finos cuando el sol queda detrás. */
+/* Con la aberración activa la escena se pinta en un búfer: ahí three trabaja en lineal y la
+ * mezcla de transparencias cambia (nubes más blandas, halos claros). uEnc codifica a sRGB a
+ * mano en ese caso, para que el búfer mezcle exactamente igual que la pantalla. */
+const ENC = { value: 0 };
+// recorrido del vuelo (unidades de escena por toda la portada) y franja de profundidad en que
+// viven las nubes que fluyen: delante de la cámara entre FLOW_NEAR y FLOW_FAR
+const FLOW = 230;
+const FLOW_NEAR = 22;
+const FLOW_FAR = 780;
 const FRAG = /* glsl */ `
   uniform sampler2D map;
+  uniform float uEnc;
   uniform vec2 texel;
   uniform float flip;
   uniform float gain;
@@ -212,6 +230,7 @@ const FRAG = /* glsl */ `
     a = min(1.0, a * mix(1.0, 1.5, uDusk));
     gl_FragColor = vec4(col, a);
     #include <colorspace_fragment>
+    if (uEnc > 0.5) gl_FragColor = sRGBTransferOETF(gl_FragColor);
   }
 `;
 
@@ -223,6 +242,9 @@ interface Cloud {
   phase: number;
   opens: boolean;
   par: Vector2;
+  bz: number;
+  gain: number;
+  flows: boolean;
 }
 
 export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
@@ -258,8 +280,8 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
         // el rojo, a media intensidad: la franja cálida se nota menos que la fría
         c.r = mix(c.r, texture2D(tDiffuse, vUv + off).r, 0.5);
         c.b = texture2D(tDiffuse, vUv - off).b;
+        // el búfer ya viene en sRGB: se escribe tal cual
         gl_FragColor = c;
-        #include <colorspace_fragment>
       }
     `,
     depthTest: false,
@@ -270,6 +292,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   const caCam = new OrthographicCamera();
   let ca = 0;
   let lastP = -1;
+  const clearEnc = new Color();
 
   const G = {
     uSun: { value: new Color() },
@@ -282,6 +305,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     uNear0: { value: 3 },
     uNear1: { value: 18 },
     uDusk: { value: 0 },
+    uEnc: ENC,
   };
 
   const names = catalog.map((c) => c.n);
@@ -311,7 +335,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
 
   const geo = new PlaneGeometry(1, 1);
   const clouds: Cloud[] = [];
-  const add = (name: string, x: number, base: number, z: number, w: number, flip: boolean, opens: boolean, gain = 1) => {
+  const add = (name: string, x: number, base: number, z: number, w: number, flip: boolean, opens: boolean, gain = 1, flows = false) => {
     const t = tex[name];
     const img = t.image as HTMLImageElement;
     const h = (w * img.height) / img.width;
@@ -337,7 +361,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     const by = base + h / 2; // las bases quedan alineadas (nivel de condensación)
     mesh.position.set(x, by, z);
     scene.add(mesh);
-    clouds.push({ mesh, bx: x, by, push: 18 + 34 * (1 - Math.min(Math.abs(x) / 90, 1)), phase: r() * 6.28, opens, par });
+    clouds.push({ mesh, bx: x, by, push: 18 + 34 * (1 - Math.min(Math.abs(x) / 90, 1)), phase: r() * 6.28, opens, par, bz: z, gain, flows });
   };
 
   // un campo de cúmulos de buen tiempo: cada nube aparece UNA vez; bases a la misma altura;
@@ -392,7 +416,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       const n = pools[tier][i];
       if (!n) return;
       const base = tier === 'high' ? 70 + r() * 30 : -16 + r() * 3;
-      add(n, x, base, z, w, r() > 0.5, false, tier === 'high' ? 0.5 : 0.7);
+      add(n, x, base, z, w, r() > 0.5, false, tier === 'high' ? 0.5 : 0.7, tier === 'high');
     });
   }
   for (const tier of ['far', 'mid', 'near']) {
@@ -401,7 +425,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       const n = names[i % names.length];
       const base = -30 + (r() - 0.5) * 3 + (tier === 'far' ? -2 : 0);
       const gain = tier === 'near' ? 0.97 : tier === 'mid' ? 0.92 : 0.85;
-      add(n, x, base, z, w, r() > 0.5, z > -290, gain);
+      add(n, x, base, z, w, r() > 0.5, z > -290, gain, tier !== 'near');
     });
   }
 
@@ -515,7 +539,19 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
 
     // el pasillo: las nubes del centro se apartan; deriva lenta; paralaje interno con el ratón
     const open = smooth((p - 0.4) / 0.42);
+    // vuelo: con el scroll las nubes medias y lejanas vienen hacia la cámara (crecen y se abren
+    // como al avanzar de verdad); al pasarla se funden y renacen al fondo, entre la bruma.
+    // Así el cielo nunca se queda quieto mientras se baja, ni se acaba.
+    const flow = (p + q * 0.6) * FLOW;
     for (const c of clouds) {
+      if (c.flows) {
+        const span = FLOW_FAR - FLOW_NEAR;
+        let d = camera.position.z - c.bz - flow;
+        d = FLOW_NEAR + ((((d - FLOW_NEAR) % span) + span) % span);
+        c.mesh.position.z = camera.position.z - d;
+        const fade = smooth((d - FLOW_NEAR) / 50) * (1 - smooth((d - (FLOW_FAR - 110)) / 110));
+        (c.mesh.material as ShaderMaterial).uniforms.gain.value = c.gain * fade;
+      }
       const s = c.bx === 0 ? 1 : Math.sign(c.bx);
       const drift = Math.sin(time * 0.05 + c.phase) * 2.2 + time * 0.5;
       let x = c.bx + (c.opens ? s * c.push * open : 0) + drift;
@@ -540,8 +576,13 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     ca += (goal - ca) * Math.min(1, dt * (goal > ca ? 10 : 3.5));
     if (ca > 0.01) {
       caMat.uniforms.uAmt.value = ca * 0.022;
+      // el fondo también en sRGB dentro del búfer (el pase final no vuelve a codificar)
+      const sr = env.sky.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
+      renderer.setClearColor(clearEnc.setRGB(sr.r, sr.g, sr.b, LinearSRGBColorSpace));
+      ENC.value = 1;
       renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
+      ENC.value = 0;
       renderer.setRenderTarget(null);
       renderer.render(caScene, caCam);
     } else {

@@ -197,19 +197,24 @@ const list: ProjectData[] = [
     title: 'NoWaste Kitchen',
     listName: 'No Waste Kitchen',
     heading: 'NoWaste\nKitchen',
-    color: '#FACD2B',
+    color: '#FFE138',
     category: 'branding',
     status: 'academic',
-    services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Aplicaciones', en: 'Applications' }],
-    palette: [{ hex: '#FFE138' }, { hex: '#BA7F11' }, { hex: '#4B4C40' }, { hex: '#1DBF47' }],
+    services: [
+      { es: 'Identidad visual', en: 'Visual identity' },
+      { es: 'Aplicaciones', en: 'Applications' },
+      { es: 'App móvil', en: 'Mobile app' },
+      { es: 'Experiencia de usuario', en: 'User experience' },
+    ],
+    palette: [{ hex: '#FFE138' }, { hex: '#BA7F11' }, { hex: '#4B4C40' }, { hex: '#1DBF47' }, { hex: '#F3B44A' }],
     brand: { dir: 'nowaste', logo: 'logo.svg' },
-    tag: { es: '[identidad visual]', en: '[visual identity]' },
+    tag: { es: '[identidad visual y app]', en: '[visual identity & app]' },
     blurb: {
-      es: 'Un proyecto de conciencia social enfocado en reducir el desperdicio de alimentos.',
-      en: 'A social-awareness project focused on reducing food waste.',
+      es: 'Marca y app mobile-first para reducir el desperdicio de alimentos, de la bolsa kraft a la pantalla.',
+      en: 'Brand and mobile-first app to cut food waste, from the kraft bag to the screen.',
     },
     desc: NOWASTE_DESC,
-    rows: [['a', 'b', 'c'], ['m1', 'm2', 'm3'], ['full']],
+    rows: [['a', 'b', 'c'], ['m1', 'm2', 'm3'], ['full'], ['app', 'app-full']],
     alt: {
       m1: ['Bolsa kraft de NoWaste Kitchen con el logo de la cáscara', 'NoWaste Kitchen kraft bag with the peel logo'],
       m2: ['Fachada moderna de NoWaste Kitchen', 'Modern NoWaste Kitchen façade'],
@@ -219,6 +224,8 @@ const list: ProjectData[] = [
       b: ['Repartidor en bicicleta con la maleta de NoWaste Kitchen', 'Bike courier carrying a NoWaste Kitchen bag'],
       c: ['Camión de reparto con la marca NoWaste Kitchen', 'Delivery truck branded NoWaste Kitchen'],
       full: ['Valla publicitaria de NoWaste Kitchen', 'NoWaste Kitchen billboard'],
+      app: ['Mano sosteniendo un celular con la app de NoWaste Kitchen', 'Hand holding a phone with the NoWaste Kitchen app'],
+      'app-full': ['Pantallas de la app NoWaste Kitchen sobre fondo amarillo', 'NoWaste Kitchen app screens on a yellow background'],
     },
   },
   {
@@ -281,32 +288,6 @@ const list: ProjectData[] = [
     behance: 'https://www.behance.net/gallery/187389603/PHI-Poject-Branding-UX-UI',
   },
   {
-    slug: 'nowaste-ux-ui',
-    title: 'UX / UI NoWaste Kitchen',
-    listName: 'No Waste UX / UI',
-    heading: 'UX / UI\nNoWaste Kitchen',
-    color: '#F3B44A',
-    category: 'uxui',
-    status: 'academic',
-    services: [{ es: 'App móvil', en: 'Mobile app' }, { es: 'Experiencia de usuario', en: 'User experience' }],
-    palette: [{ hex: '#F3B44A' }, { hex: '#101010' }, { hex: '#FFFFFF' }],
-    brand: { dir: 'nowaste', logo: 'logo.svg' },
-    tag: {
-      es: '[interfaz de usuario y diseño de experiencias]',
-      en: '[user interface & experience design]',
-    },
-    blurb: {
-      es: 'Una propuesta UX/UI mobile-first creada para ayudar a usuarios a reducir desperdicios de forma simple y dinámica.',
-      en: 'A mobile-first UX/UI proposal that helps people cut food waste in a simple, dynamic way.',
-    },
-    desc: NOWASTE_DESC,
-    rows: [['full']],
-    alt: {
-      hero: ['Mano sosteniendo un celular con la app de NoWaste Kitchen', 'Hand holding a phone with the NoWaste Kitchen app'],
-      full: ['Pantallas de la app NoWaste Kitchen sobre fondo amarillo', 'NoWaste Kitchen app screens on a yellow background'],
-    },
-  },
-  {
     slug: 'galeria-3d',
     title: 'Galería 3D',
     listName: 'Galería 3D',
@@ -360,7 +341,7 @@ export function brandSvg(dir: string, file: string): string {
 }
 
 /** Limpia un SVG para insertarlo en línea junto a otros: estilos internos a atributos,
- *  sin ids ni tamaño fijo. */
+ *  sin ids (salvo los de degradados en uso) ni tamaño fijo. */
 export function cleanSvg(raw: string): string {
   let s = raw;
   // reglas tipo «.cls-1, .cls-2 { fill: none; }»: cada clase del grupo recibe la declaración
@@ -381,7 +362,8 @@ export function cleanSvg(raw: string): string {
       const st = cls.split(/\s+/).map((c) => rules[c] ?? '').filter(Boolean).join(';');
       return st ? ` style="${st}"` : '';
     })
-    .replace(/\s(id|data-name)="[^"]*"/g, '')
+    // se conservan sólo los ids que el propio SVG usa (degradados: url(#…))
+    .replace(/\s(id|data-name)="([^"]*)"/g, (all, attr: string, v: string) => (attr === 'id' && s.includes(`url(#${v})`) ? all : ''))
     .replace(/<svg([^>]*?)\s(?:width|height)="[^"]*"/g, '<svg$1')
     .replace(/<svg([^>]*?)\s(?:width|height)="[^"]*"/g, '<svg$1');
   return s.trim();
