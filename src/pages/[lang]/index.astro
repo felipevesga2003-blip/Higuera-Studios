@@ -19,17 +19,25 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = ui[lang];
 const k = cieloCopy[lang];
+// trazados del logotipo, de izquierda a derecha: siete letras y el punto (para la carga)
+const glyphs = [...wordmark.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]).sort((a, b) => parseFloat(a.slice(1)) - parseFloat(b.slice(1)));
+const dot = glyphs.pop()!;
 ---
 
 <Base lang={lang} path="/" bodyClass="cielo">
-  <!-- Pantalla de carga «Ascenso»: mientras carga, subimos a 10 000 m (la web es el descenso) -->
+  <!-- Pantalla de carga «Aterrizaje»: las letras de higuera suben mientras carga; al terminar,
+       el punto cae y aterriza, y la palabra vuela a su sitio en la barra -->
   <div class="loader" data-loader role="status" aria-label={k.loading}>
-    <span class="loader__horizon" aria-hidden="true"></span>
-    <div class="loader__readout">
-      <p class="loader__alt num"><span data-loader-alt>0</span><small> m</small></p>
-      <p class="loader__label">{k.loading}</p>
+    <div class="loader__mark">
+      <svg class="loader__word" data-loader-word viewBox="0 0 1072 291" aria-hidden="true" fill="currentColor">
+        <defs><clipPath id="loader-suelo"><rect x="-40" y="-120" width="1152" height="416" /></clipPath></defs>
+        <g clip-path="url(#loader-suelo)">
+          {glyphs.map((d, i) => <path class="loader__glyph" style={`--i:${i}`} d={d} />)}
+        </g>
+        <path class="loader__dot" d={dot} />
+      </svg>
+      <span class="loader__bar" aria-hidden="true"><i data-loader-bar></i></span>
     </div>
-    <span class="loader__name" aria-hidden="true" set:html={wordmark} />
   </div>
   <noscript><style is:inline>.loader{display:none}</style></noscript>
   <canvas class="sky" data-sky aria-hidden="true"></canvas>
@@ -149,98 +157,125 @@ const k = cieloCopy[lang];
 </script>
 
 <style>
-  /* ── Pantalla de carga «Ascenso» ── */
+  /* ── Pantalla de carga «Aterrizaje» ── */
   .loader {
-    --climb: 0;
     position: fixed;
     inset: 0;
     z-index: 100;
     display: grid;
     place-items: center;
-    background: #2e86d8; /* el mismo azul del primer cuadro del cielo: la salida no tiene corte */
+    background: rgb(46 134 216 / 1); /* el mismo azul del primer cuadro del cielo */
     color: #f7f6f2;
     overflow: hidden;
-    transition: opacity 900ms cubic-bezier(0.23, 1, 0.32, 1) 260ms, visibility 0s linear 1200ms;
+    /* el azul se sostiene mientras la palabra viaja a la barra y se disuelve al llegar */
+    transition: background-color 750ms cubic-bezier(0.23, 1, 0.32, 1) 820ms;
   }
-  /* horizonte: con la subida baja hacia el borde y se nivela, como en un despegue */
-  .loader__horizon {
-    position: absolute;
-    left: -10%;
-    right: -10%;
-    top: 50%;
+  .loader__mark {
+    display: grid;
+    gap: clamp(22px, 3vw, 40px);
+    width: clamp(240px, 40vw, 680px);
+  }
+  .loader__word {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    transform-origin: 0 0;
+    transition: transform 1000ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  /* cada letra sube desde su línea, en cascada (como en la animación del logo) */
+  .loader__glyph {
+    transform: translateY(330px);
+    animation: loader-rise 950ms cubic-bezier(0.16, 1, 0.3, 1) calc(150ms + var(--i) * 60ms) forwards;
+  }
+  .loader:global(.is-quick) .loader__glyph {
+    animation-duration: 620ms;
+    animation-delay: calc(60ms + var(--i) * 32ms);
+  }
+  @keyframes loader-rise {
+    to {
+      transform: none;
+    }
+  }
+  /* el punto espera en el aire hasta que todo está listo; entonces cae, se aplasta y rebota */
+  .loader__dot {
+    opacity: 0;
+    transform-box: view-box;
+    transform-origin: 1047.7px 227px;
+  }
+  .loader:global(.is-landing) .loader__dot {
+    animation: loader-land 840ms linear forwards;
+  }
+  @keyframes loader-land {
+    0% {
+      opacity: 0;
+      transform: translateY(-760px) scale(0.88, 1.16);
+      animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45);
+    }
+    7% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 1;
+      transform: translateY(0) scale(0.92, 1.1);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+    56% {
+      transform: translateY(0) scale(1.24, 0.76);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    }
+    66% {
+      transform: translateY(-30px) scale(0.94, 1.06);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+    }
+    82% {
+      transform: translateY(0) scale(1.03, 0.97);
+      animation-timing-function: ease-out;
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* progreso real: una línea finísima bajo la palabra */
+  .loader__bar {
+    display: block;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgb(247 246 242 / 0.55) 20%, rgb(247 246 242 / 0.55) 80%, transparent);
-    transform: translate3d(0, calc(var(--climb) * 46svh), 0) rotate(calc((1 - var(--climb)) * -3.5deg));
-    opacity: calc(1 - var(--climb) * 0.7);
-  }
-  /* bajo el horizonte, la tierra que se aleja: un velo apenas más oscuro */
-  .loader__horizon::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 1px;
-    height: 100svh;
-    background: linear-gradient(rgb(16 32 74 / 0.12), transparent 60%);
-  }
-  .loader__readout {
-    position: relative;
-    text-align: center;
-    transition:
-      transform 700ms cubic-bezier(0.23, 1, 0.32, 1),
-      opacity 500ms cubic-bezier(0.23, 1, 0.32, 1),
-      filter 700ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  .loader__alt {
-    margin: 0;
-    font-family: var(--f-display);
-    font-weight: 760;
-    font-size: clamp(64px, 11vw, 184px);
-    line-height: 0.9;
-    letter-spacing: -0.035em;
-    font-variant-numeric: tabular-nums;
-  }
-  .loader__alt small {
-    font-size: 0.42em;
-    font-weight: 600;
-    letter-spacing: 0;
-  }
-  .loader__label {
-    margin: 1.1rem 0 0;
-    font-size: 0.9375rem;
-    letter-spacing: 0.02em;
-    opacity: 0.78;
-  }
-  .loader__name {
-    position: absolute;
-    left: var(--gutter);
-    top: clamp(16px, 2vw, 28px);
-    line-height: 0;
-  }
-  .loader:global(.is-done) {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .loader:global(.is-done) .loader__readout {
-    transform: translate3d(0, -28px, 0);
-    opacity: 0;
-    filter: blur(10px);
-  }
-  .loader:global(.is-done) .loader__horizon {
+    background: rgb(247 246 242 / 0.22);
     transition: opacity 400ms ease-out;
+  }
+  .loader__bar i {
+    display: block;
+    height: 100%;
+    background: #f7f6f2;
+    transform: scaleX(var(--p, 0));
+    transform-origin: 0 50%;
+  }
+  .loader:global(.is-landing) .loader__bar {
     opacity: 0;
+  }
+  /* salida: el azul se disuelve sobre el cielo y la palabra viaja a la barra */
+  .loader:global(.is-done) {
+    background-color: rgb(46 134 216 / 0);
+    pointer-events: none;
   }
   :global(html.is-loading) {
     overflow: hidden;
   }
   @media (prefers-reduced-motion: reduce) {
-    .loader__horizon {
-      display: none;
+    .loader__glyph {
+      animation: none;
+      transform: none;
+    }
+    .loader__dot {
+      opacity: 1;
+    }
+    .loader:global(.is-landing) .loader__dot {
+      animation: none;
     }
     .loader,
-    .loader__readout {
-      transition-duration: 200ms;
+    .loader__word {
+      transition-duration: 250ms;
       transition-delay: 0s;
     }
   }
@@ -372,8 +407,7 @@ const k = cieloCopy[lang];
     display: block;
     line-height: 0;
   }
-  .bar__name :global(svg),
-  .loader__name :global(svg) {
+  .bar__name :global(svg) {
     display: block;
     height: clamp(20px, 1.7vw, 25px);
     width: auto;

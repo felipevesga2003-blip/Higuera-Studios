@@ -1,15 +1,13 @@
-/* Pantalla de carga · «Ascenso»
- * La web es un descenso desde 10 000 m; mientras carga, subimos hasta allí. El altímetro cuenta
- * con el progreso real (fotos de nubes y fuente) y el horizonte baja y se nivela como en un
- * despegue. Al llegar a crucero, la cifra sube y se desenfoca y el panel (del mismo azul del
- * cielo) se disuelve sobre la escena ya dibujada: sin cortes ni elementos que aparezcan sueltos. */
+/* Pantalla de carga · «Aterrizaje»
+ * Las letras de «higuera» suben en cascada mientras carga la escena (fotos de nubes y fuente);
+ * una línea finísima sigue el progreso real. Cuando todo está listo, el punto cae y aterriza
+ * (se aplasta y rebota, como en la animación del logo) y la palabra vuela hasta su sitio en la
+ * barra mientras el azul se disuelve sobre el cielo ya dibujado: sin cortes. */
 
 export interface Loader {
   progress(p: number): void;
   done(): void;
 }
-
-const CRUISE = 10000;
 
 export function createLoader(opts: { reduce: boolean; onFinish?: () => void }): Loader {
   const el = document.querySelector<HTMLElement>('[data-loader]');
@@ -18,19 +16,22 @@ export function createLoader(opts: { reduce: boolean; onFinish?: () => void }): 
     queueMicrotask(() => opts.onFinish?.());
     return noop;
   }
-  const num = el.querySelector<HTMLElement>('[data-loader-alt]')!;
-  const fmt = new Intl.NumberFormat(document.body.dataset.lang === 'en' ? 'en-US' : 'es-CO');
+  const bar = el.querySelector<HTMLElement>('[data-loader-bar]')!;
+  const word = el.querySelector<SVGSVGElement>('[data-loader-word]')!;
   const root = document.documentElement;
 
-  // en la misma sesión la segunda visita sube más rápido (la caché ya tiene todo)
+  // en la misma sesión la segunda visita va más rápido (la caché ya tiene todo)
   let seen = false;
   try {
-    seen = sessionStorage.getItem('cielo-ascenso') === '1';
-    sessionStorage.setItem('cielo-ascenso', '1');
+    seen = sessionStorage.getItem('cielo-aterrizaje') === '1';
+    sessionStorage.setItem('cielo-aterrizaje', '1');
   } catch {
-    /* sin almacenamiento: subida normal */
+    /* sin almacenamiento: entrada normal */
   }
-  const minClimb = opts.reduce ? 0.25 : seen ? 0.7 : 1.6; // segundos mínimos de 0 a 10 000 m
+  if (seen) el.classList.add('is-quick');
+  // las letras terminan de subir en este tiempo: el punto nunca cae antes
+  const intro = opts.reduce ? 0 : seen ? 0.32 : 1.46;
+  const minFill = opts.reduce ? 0.2 : seen ? 0.5 : 1.3; // segundos mínimos para llenar la línea
 
   let target = 0;
   let shown = 0;
@@ -39,32 +40,37 @@ export function createLoader(opts: { reduce: boolean; onFinish?: () => void }): 
   let last = performance.now();
   const t0 = last;
 
-  const paint = () => {
-    const e = 1 - Math.pow(1 - shown, 2.2); // la subida frena al acercarse a crucero
-    num.textContent = fmt.format(Math.round((e * CRUISE) / 10) * 10);
-    el.style.setProperty('--climb', e.toFixed(4));
-  };
-
   const leave = () => {
     if (leaving) return;
     leaving = true;
-    el.classList.add('is-done');
-    root.classList.remove('is-loading');
-    opts.onFinish?.();
-    const end = () => el.remove();
-    el.addEventListener('transitionend', (ev) => ev.target === el && end());
-    setTimeout(end, 1800);
+    el.classList.add('is-landing');
+    const land = opts.reduce ? 0 : 780;
+    setTimeout(() => {
+      // la palabra viaja a la barra (mismo trazado, mismo color): al llegar, son una sola
+      const to = document.querySelector('.bar__name svg')?.getBoundingClientRect();
+      const from = word.getBoundingClientRect();
+      if (to && to.width > 0 && from.width > 0) {
+        const s = to.width / from.width;
+        word.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${s})`;
+      }
+      el.classList.add('is-done');
+      root.classList.remove('is-loading');
+      opts.onFinish?.();
+      const end = () => el.remove();
+      el.addEventListener('transitionend', (ev) => ev.target === el && ev.propertyName === 'background-color' && end());
+      setTimeout(end, 2200);
+    }, land);
   };
 
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    // nunca más rápido que la subida mínima, nunca por delante del progreso real
+    // nunca más rápido que el llenado mínimo, nunca por delante del progreso real
     const goal = finished ? 1 : Math.min(target, 0.96);
-    shown = Math.min(goal, shown + dt / minClimb);
-    paint();
-    if (finished && shown >= 1) {
-      setTimeout(leave, opts.reduce ? 0 : 280); // un instante a nivel de crucero
+    shown = Math.min(goal, shown + dt / minFill);
+    bar.style.setProperty('--p', shown.toFixed(4));
+    if (finished && shown >= 1 && (now - t0) / 1000 >= intro) {
+      setTimeout(leave, opts.reduce ? 0 : 120);
       return;
     }
     requestAnimationFrame(frame);
@@ -82,12 +88,8 @@ export function createLoader(opts: { reduce: boolean; onFinish?: () => void }): 
       target = Math.max(target, Math.min(1, p));
     },
     done() {
-      // tampoco deja ver un parpadeo si todo estaba en caché
-      const wait = Math.max(0, minClimb * 1000 * 0.6 - (performance.now() - t0));
-      setTimeout(() => {
-        target = 1;
-        finished = true;
-      }, wait);
+      target = 1;
+      finished = true;
     },
   };
 }
